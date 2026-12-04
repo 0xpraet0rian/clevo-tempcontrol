@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.log
+config.json
+config.json.tmp
+
+# local dev / test leftovers
+write_test.py
+gui.png
+icons_preview.png
+mockups.png
+tray_final.png
