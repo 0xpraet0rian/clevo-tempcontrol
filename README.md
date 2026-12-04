@@ -6,7 +6,7 @@
 
 ![Main window](docs/screenshot.png)
 
-A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenkodmitry/clevo-thermald) (Linux). It talks to the embedded controller through the `InsydeDCHU.dll` that ships with **Clevo Control Center 3.0**, so no extra kernel driver is needed.
+A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenkodmitry/clevo-thermald) (Linux). It talks to the embedded controller through the `InsydeDCHU.dll` from **Clevo Control Center 3.0** (a copy is included in `vendor/`), which in turn uses the AcpiBridge driver that Clevo's driver package installs, so no extra kernel driver of our own is needed.
 
 > **Unofficial.** Not affiliated with or endorsed by Clevo, Tongfang or Insyde. **Tested only on the NH5xAxx series** (Clevo NH57ADY, Windows 11). Other models are untested and may behave differently. See [Safety](#safety).
 
@@ -27,11 +27,13 @@ A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenk
 ## Requirements
 
 - Windows 11 x64
-- [Clevo Control Center 3.0](https://www.clevo.com.tw/) installed (provides `InsydeDCHU.dll`; this repo does **not** redistribute it)
+- The Clevo **AcpiBridge** driver (installed by Clevo's driver package / Control Center 3.0; it is what `InsydeDCHU.dll` talks to). Check with `python probe.py`.
 - Python 3.9+ (64-bit) with `pythonw.exe` on `PATH`
 - `pip install customtkinter pystray pillow`
 
-If the DLL is not in `C:\Program Files (x86)\ControlCenter\DCHU\`, set the `CC30_DCHU_PATH` environment variable to its full path.
+The DLL is looked up in this order: the `CC30_DCHU_PATH` environment variable, `vendor\InsydeDCHU.dll` (included), then `C:\Program Files (x86)\ControlCenter\DCHU\` and `C:\Program Files (x86)\ControlCenter\`.
+
+> **About `vendor/InsydeDCHU.dll`:** this is a proprietary binary taken from the Clevo Control Center 3.0 package (version 1.0.0.1, SHA-256 prefix `32177B085549`). It is **not** covered by this project's license and remains the property of its rights holder. It is included only so the program keeps working if Control Center is uninstalled. If you are the rights holder and want it removed, please open an issue.
 
 ## Install
 

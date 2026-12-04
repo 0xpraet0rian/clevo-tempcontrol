@@ -3,6 +3,7 @@ import os
 
 DLL_CANDIDATES = [
     os.environ.get("CC30_DCHU_PATH", ""),
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "InsydeDCHU.dll"),
     r"C:\Program Files (x86)\ControlCenter\DCHU\InsydeDCHU.dll",
     r"C:\Program Files (x86)\ControlCenter\InsydeDCHU.dll",
 ]

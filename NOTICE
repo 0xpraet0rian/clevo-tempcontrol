@@ -35,3 +35,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Bundled binary
+--------------
+vendor/InsydeDCHU.dll is a proprietary component taken from the Clevo Control
+Center 3.0 package. It is NOT licensed under the PolyForm Noncommercial License
+or the MIT License and remains the property of its rights holder. It is
+included unmodified, only so the program keeps working if Control Center is
+removed.
