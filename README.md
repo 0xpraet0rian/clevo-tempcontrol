@@ -16,6 +16,7 @@ A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenk
 - **Profiles:** Manual (your curves), Clevo Default (hands control back to the EC), 50 % Speed, Maximum.
 - **Safety temperatures** per chip: fans go to 100 % above them, regardless of profile.
 - **Live stats:** temperature, fan duty and RPM for CPU and GPU.
+- **Clocks** on the CPU and GPU cards: current / session min / session max.
 - **Two tray icons** (CPU and GPU), each showing temperature (large) and fan duty (small, blue), with RPM in the tooltip.
 - **Background daemon + GUI:** the daemon controls the fans from logon onward; the GUI edits settings live and never stops the daemon. Closing the window just hides it to the tray.
 - **CPU / Ryzen window** (Zen 2): ZenStates-style controls built into the GUI: max boost (single / all cores), idle frequency, manual all-core overclock, Core Performance Boost, C6 states, performance bias, Precision Boost scalar, Apply / Save / Defaults. See [CPU / Ryzen controls](#cpu--ryzen-controls).
@@ -43,6 +44,7 @@ The **CPU / Ryzen** button opens a window with the controls of [ZenStates](https
 - Boost / idle frequency are set as FID + DID (`MHz = 200 × FID / DID`) and validated before sending.
 - Manual overclock is off by default, with a voltage cap of 1.40 V in this UI.
 - **Apply** asks for confirmation and changes the live CPU. **Save** stores the values in the service; enable *Apply saved settings at start* to restore them at boot. **Defaults** reloads the service's stored defaults into the fields.
+- The daemon re-applies the saved settings at logon when *Apply saved settings at start* is on (the service itself does not). It skips this after an unclean shutdown if a manual overclock is stored.
 - Tested only on a Ryzen 9 3900X (Matisse, SMU 46.54). Wrong values can freeze or crash Windows or damage hardware. Use at your own risk.
 
 ## Install

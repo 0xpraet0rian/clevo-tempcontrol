@@ -175,3 +175,43 @@ class ZenClient:
 
     def restore_defaults(self):
         self._command(N_RESTORE)
+
+
+def apply_saved_at_start(log, wait_s=180):
+    """Called by the daemon at logon. The service itself never applies settings
+    at boot (the original ZenStates GUI does that); this takes over that job.
+
+    Skipped when the service has no saved settings, the user did not enable
+    'apply at start', or the last shutdown was unclean while a manual
+    overclock is stored (same safety rule as upstream)."""
+    t0 = time.time()
+    zc = None
+    while time.time() - t0 < wait_s:
+        try:
+            zc = ZenClient()
+            break
+        except ZenError:
+            time.sleep(5)
+    if zc is None:
+        log.info("zenstates: service not found, nothing applied")
+        return
+    try:
+        time.sleep(3)
+        s = zc.snapshot()
+        if s["version"] != SERVICE_VERSION or not s["available"] or not s["supported"]:
+            log.info("zenstates: unsupported service/CPU, nothing applied")
+        elif not s["apply_start"]:
+            log.info("zenstates: 'apply at start' is off")
+        elif s["notify"] not in (N_CLEAR, N_DONE):
+            log.info("zenstates: service busy, nothing applied")
+        elif s["unclean"] and s["oc"]:
+            log.warning("zenstates: unclean shutdown with manual overclock stored, NOT applying")
+        else:
+            zc._command(N_APPLY)
+            s = zc.snapshot()
+            log.info("zenstates: applied saved settings (boost %d/%d MHz, CPB %s)",
+                     freq_mhz(s["boost"][0]), freq_mhz(s["boost"][1]), s["cpb"])
+    except Exception as e:  # noqa: BLE001
+        log.warning("zenstates: apply failed: %s", e)
+    finally:
+        zc.close()

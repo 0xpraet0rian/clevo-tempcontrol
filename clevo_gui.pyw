@@ -8,6 +8,7 @@ import customtkinter as ctk
 import pystray
 from PIL import Image, ImageDraw
 
+from clocks import ClockSampler
 from clevo_thermald import (DEFAULT_CURVE, Controller, daemon_running, load_config,
                             save_config, setup_logging)
 
@@ -184,12 +185,21 @@ class TempCard(ctk.CTkFrame):
         self.temp = ctk.CTkLabel(self, text="--°", font=(FONT, 38, "bold"))
         self.temp.grid(row=1, column=0, columnspan=2)
         self.max = ctk.CTkLabel(self, text="Max --°", font=(FONT, 11), text_color=MUTED)
-        self.max.grid(row=2, column=0, columnspan=2, pady=(0, 8))
+        self.max.grid(row=2, column=0, columnspan=2, pady=(0, 4))
+        self.clock = ctk.CTkLabel(self, text="", font=(FONT, 11), text_color=MUTED)
+        self.clock.grid(row=5, column=0, columnspan=2, pady=(0, 10))
         ctk.CTkLabel(self, text="Fan Duty", font=(FONT, 12), text_color=MUTED).grid(row=3, column=0, sticky="w", padx=16)
         self.duty = ctk.CTkLabel(self, text="--%", font=(FONT, 14, "bold"))
         self.duty.grid(row=3, column=1, sticky="e", padx=16)
         self.rpm = ctk.CTkLabel(self, text="-- RPM", font=(FONT, 12), text_color=ACCENT)
-        self.rpm.grid(row=4, column=0, columnspan=2, sticky="e", padx=16, pady=(0, 12))
+        self.rpm.grid(row=4, column=0, columnspan=2, sticky="e", padx=16, pady=(0, 4))
+
+    def set_clock(self, cur, lo, hi):
+        if cur is None:
+            self.clock.configure(text="")
+            return
+        g = lambda v: f"{v / 1000:.2f}"
+        self.clock.configure(text=f"{g(cur)} GHz  ·  min {g(lo)}  ·  max {g(hi)}")
 
     def set(self, temp, mx, duty, rpm, hot):
         self.temp.configure(text=f"{temp}°", text_color=WARN if hot else "white")
@@ -317,6 +327,7 @@ class App(ctk.CTk):
                       command=self.open_cpu).pack(side="right", padx=(0, 8))
         self.cpu_win = None
 
+        self.clocks = ClockSampler()
         self.tray_last = {}
         self.trays = {}
         for key, img in (("gpu", stat_icon("--", "--", GPU_COL)), ("cpu", stat_icon("--", "--", CPU_COL))):
@@ -435,6 +446,9 @@ class App(ctk.CTk):
             s = self.ctl.tick(observe=observe)
             self.status.configure(text="Fan daemon running — GUI edits settings live." if observe
                                   else "Daemon not running — GUI is controlling the fans.")
+            for card, key in ((self.cpu_card, "cpu"), (self.gpu_card, "gpu")):
+                lo, hi = self.clocks.stats[key]
+                card.set_clock(getattr(self.clocks, key), lo, hi)
             if s.get("ok"):
                 pct = lambda d: round(d * 100 / 255)
                 c, g = pct(s["cpu_duty"]), pct(s["gpu_duty"])
@@ -475,6 +489,8 @@ def main():
         return
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("mark0.ClevoFanControl")
     setup_logging()
+    import faulthandler
+    faulthandler.enable(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gui-crash.log"), "a"))
     App("--minimized" in sys.argv).mainloop()
 
 

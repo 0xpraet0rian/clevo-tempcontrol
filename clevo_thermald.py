@@ -297,6 +297,13 @@ def main():
     for s in (signal.SIGINT, signal.SIGTERM, getattr(signal, "SIGBREAK", signal.SIGINT)):
         signal.signal(s, on_signal)
     ctl.log.info("started (dry_run=%s)", args.dry_run)
+    if not args.dry_run:
+        import threading
+        try:
+            import zenstates_client
+            threading.Thread(target=zenstates_client.apply_saved_at_start, args=(ctl.log,), daemon=True).start()
+        except Exception as e:  # noqa: BLE001
+            ctl.log.warning("zenstates: %s", e)
     t_end = time.time() + args.seconds if args.seconds else None
     try:
         while not stop["flag"] and (t_end is None or time.time() < t_end):
