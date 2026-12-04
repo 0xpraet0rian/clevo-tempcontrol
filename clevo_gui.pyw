@@ -312,7 +312,10 @@ class App(ctk.CTk):
         self.ac_sw.pack(side="left")
         if self.cfg["min30_on_ac"]:
             self.ac_sw.select()
-        ctk.CTkButton(bar, text="Hide to tray", width=140, command=self.hide).pack(side="right")
+        ctk.CTkButton(bar, text="Hide to tray", width=120, command=self.hide).pack(side="right")
+        ctk.CTkButton(bar, text="CPU / Ryzen", width=110, fg_color="#33363f", hover_color="#454955",
+                      command=self.open_cpu).pack(side="right", padx=(0, 8))
+        self.cpu_win = None
 
         self.tray_last = {}
         self.trays = {}
@@ -327,6 +330,15 @@ class App(ctk.CTk):
             self.after(700, self._start_hidden)
         self.tick()
         self.poll_show()
+
+    def open_cpu(self):
+        if self.cpu_win is not None and self.cpu_win.winfo_exists():
+            self.cpu_win.deiconify()
+            self.cpu_win.lift()
+            return
+        from clevo_cpu_panel import CpuPanel
+        self.cpu_win = CpuPanel(self)
+        self.cpu_win.after(300, self.cpu_win.lift)
 
     def _start_hidden(self):
         self.withdraw()

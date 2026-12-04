@@ -18,6 +18,7 @@ A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenk
 - **Live stats:** temperature, fan duty and RPM for CPU and GPU.
 - **Two tray icons** (CPU and GPU), each showing temperature (large) and fan duty (small, blue), with RPM in the tooltip.
 - **Background daemon + GUI:** the daemon controls the fans from logon onward; the GUI edits settings live and never stops the daemon. Closing the window just hides it to the tray.
+- **CPU / Ryzen window** (Zen 2): ZenStates-style controls built into the GUI: max boost (single / all cores), idle frequency, manual all-core overclock, Core Performance Boost, C6 states, performance bias, Precision Boost scalar, Apply / Save / Defaults. See [CPU / Ryzen controls](#cpu--ryzen-controls).
 - Optional "Min 30 % on AC" floor and optional CPU boost gating (see [Configuration](#configuration)).
 
 ![Tray icons](docs/tray-icons.png)
@@ -34,6 +35,15 @@ A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenk
 The DLL is looked up in this order: the `CC30_DCHU_PATH` environment variable, `vendor\InsydeDCHU.dll` (included), then `C:\Program Files (x86)\ControlCenter\DCHU\` and `C:\Program Files (x86)\ControlCenter\`.
 
 > **About `vendor/InsydeDCHU.dll`:** this is a proprietary binary taken from the Clevo Control Center 3.0 package (version 1.0.0.1, SHA-256 prefix `32177B085549`). It is **not** covered by this project's license and remains the property of its rights holder. It is included only so the program keeps working if Control Center is uninstalled. If you are the rights holder and want it removed, please open an issue.
+
+## CPU / Ryzen controls
+
+The **CPU / Ryzen** button opens a window with the controls of [ZenStates](https://github.com/irusanov/ZenStates). This program does **not** touch the CPU itself: it talks to the ZenStates *service* (`ZenStatesSrv`, which owns the WinRing0 driver and does the MSR/SMU writes) through the same shared-memory protocol as the original ZenStates GUI (`zenstates_client.py`). So you need the ZenStates service installed and running (source in `third_party/ZenStates/`; the WinRing0 driver is not included).
+
+- Boost / idle frequency are set as FID + DID (`MHz = 200 × FID / DID`) and validated before sending.
+- Manual overclock is off by default, with a voltage cap of 1.40 V in this UI.
+- **Apply** asks for confirmation and changes the live CPU. **Save** stores the values in the service; enable *Apply saved settings at start* to restore them at boot. **Defaults** reloads the service's stored defaults into the fields.
+- Tested only on a Ryzen 9 3900X (Matisse, SMU 46.54). Wrong values can freeze or crash Windows or damage hardware. Use at your own risk.
 
 ## Install
 
@@ -75,7 +85,7 @@ Keyboard backlight / RGB, charge limits, GPU mode switching and the "GPU battery
 ## Included third-party material
 
 - `vendor/InsydeDCHU.dll`: proprietary binary, see the note under [Requirements](#requirements).
-- `third_party/ZenStates/`: unmodified source of [ZenStates](https://github.com/irusanov/ZenStates) v0.8.0-beta3 (a Ryzen P-state / overclocking tool by Jon Sandström and irusanov), licensed **GPL-3.0**. It is a separate program, not used by the fan controller; see its [SOURCE.md](third_party/ZenStates/SOURCE.md). The WinRing0 kernel driver it needs is not included.
+- `third_party/ZenStates/`: unmodified source of [ZenStates](https://github.com/irusanov/ZenStates) v0.8.0-beta3 (a Ryzen P-state / overclocking tool by Jon Sandström and irusanov), licensed **GPL-3.0**. The CPU / Ryzen window talks to its service; the original program is otherwise separate. See its [SOURCE.md](third_party/ZenStates/SOURCE.md). The WinRing0 kernel driver it needs is not included.
 
 ## License
 
