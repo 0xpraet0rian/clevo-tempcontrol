@@ -91,10 +91,10 @@ class CpuPanel(ctk.CTkToplevel):
         top.grid(row=0, column=0, columnspan=5, sticky="ew", padx=16, pady=(10, 2))
         self.oc_sw = ctk.CTkSwitch(top, text="Manual overclock (all cores, fixed)", font=(FONT, 13, "bold"))
         self.oc_sw.pack(side="left")
-        ctk.CTkLabel(oc, text="Voltage (V)", font=(FONT, 10), text_color=MUTED).grid(row=1, column=3)
+        ctk.CTkLabel(oc, text="Voltage (V)", font=(FONT, 10), text_color=MUTED).grid(row=1, column=4)
         self.r_oc = FreqRow(oc, 2, "All-core P-state", "")
         self.oc_volt = ctk.CTkEntry(oc, width=62, height=26, font=(FONT, 12), justify="center")
-        self.oc_volt.grid(row=2, column=3, padx=4)
+        self.oc_volt.grid(row=2, column=4, padx=4)
         ctk.CTkLabel(oc, text="Disables boost control. A bad frequency/voltage can crash the system or damage the CPU "
                               "(voltage capped at %.2f V here)." % VOLT_MAX,
                      font=(FONT, 10), text_color=WARN, wraplength=540, justify="left").grid(row=3, column=0, columnspan=5, sticky="w", padx=16, pady=(2, 10))

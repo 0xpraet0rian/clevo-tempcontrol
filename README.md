@@ -6,6 +6,8 @@
 
 ![Main window](docs/screenshot.png)
 
+![CPU / Ryzen window](docs/cpu-panel.png)
+
 A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenkodmitry/clevo-thermald) (Linux). It talks to the embedded controller through the `InsydeDCHU.dll` from **Clevo Control Center 3.0** (a copy is included in `vendor/`), which in turn uses the AcpiBridge driver that Clevo's driver package installs, so no extra kernel driver of our own is needed.
 
 > **Unofficial.** Not affiliated with or endorsed by Clevo, Tongfang or Insyde. **Tested only on the NH5xAxx series** (Clevo NH57ADY, Windows 11). Other models are untested and may behave differently. See [Safety](#safety).
@@ -30,6 +32,7 @@ A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenk
 
 - Windows 11 x64
 - The Clevo **AcpiBridge** driver (installed by Clevo's driver package / Control Center 3.0; it is what `InsydeDCHU.dll` talks to). Check with `python probe.py`.
+- *Optional, for the CPU / Ryzen window:* the [ZenStates](https://github.com/irusanov/ZenStates) service (`ZenStatesSrv`, v0.8.0-beta3) installed and running, on a Ryzen CPU
 - Python 3.9+ (64-bit) with `pythonw.exe` on `PATH`
 - `pip install customtkinter pystray pillow`
 
