@@ -43,3 +43,12 @@ Center 3.0 package. It is NOT licensed under the PolyForm Noncommercial License
 or the MIT License and remains the property of its rights holder. It is
 included unmodified, only so the program keeps working if Control Center is
 removed.
+
+Included third-party source
+---------------------------
+third_party/ZenStates/ is the unmodified source of ZenStates v0.8.0-beta3
+(https://github.com/irusanov/ZenStates) by Jon Sandstrom (elmor) and irusanov,
+licensed under the GNU General Public License v3.0 (see
+third_party/ZenStates/LICENSE). It is a separate program and is not covered by
+the PolyForm Noncommercial License. third_party/ZenStates/ZenStatesSrv/OpenLibSys.cs
+carries its own modified-BSD header from OpenLibSys.org.

@@ -72,6 +72,11 @@ Settings live in `config.json` next to the scripts (created on first change; ign
 
 Keyboard backlight / RGB, charge limits, GPU mode switching and the "GPU battery monitor" of other tools.
 
+## Included third-party material
+
+- `vendor/InsydeDCHU.dll`: proprietary binary, see the note under [Requirements](#requirements).
+- `third_party/ZenStates/`: unmodified source of [ZenStates](https://github.com/irusanov/ZenStates) v0.8.0-beta3 (a Ryzen P-state / overclocking tool by Jon Sandström and irusanov), licensed **GPL-3.0**. It is a separate program, not used by the fan controller; see its [SOURCE.md](third_party/ZenStates/SOURCE.md). The WinRing0 kernel driver it needs is not included.
+
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE): free for personal, hobby and other noncommercial use. Portions derived from [clevo-thermald](https://github.com/samoylenkodmitry/clevo-thermald) remain under the MIT License; see [NOTICE](NOTICE).
+[PolyForm Noncommercial 1.0.0](LICENSE): free for personal, hobby and other noncommercial use. This applies to the project's own code only; `vendor/` and `third_party/` keep their own terms. Portions derived from [clevo-thermald](https://github.com/samoylenkodmitry/clevo-thermald) remain under the MIT License; see [NOTICE](NOTICE).
