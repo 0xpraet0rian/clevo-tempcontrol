@@ -12,3 +12,6 @@ mockups.png
 tray_final.png
 
 backup/
+blackbox*.csv
+stress-log.csv
+gui-crash.log

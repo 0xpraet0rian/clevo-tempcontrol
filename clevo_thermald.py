@@ -277,6 +277,52 @@ def setup_logging():
                   logging.StreamHandler()])
 
 
+class BlackBox:
+    """Tiny flight recorder: one line every few seconds, flushed at once, so that
+    after a sudden power-off the last minutes before it are still on disk."""
+
+    def __init__(self, every=5, max_bytes=2_000_000):
+        self.path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blackbox.csv")
+        self.every, self.max_bytes, self.last = every, max_bytes, 0
+        try:
+            from clocks import ClockSampler
+            self.clk = ClockSampler()
+        except Exception:  # noqa: BLE001
+            self.clk = None
+
+    @staticmethod
+    def _ac():
+        class PS(ctypes.Structure):
+            _fields_ = [("ac", ctypes.c_ubyte), ("flag", ctypes.c_ubyte), ("pct", ctypes.c_ubyte),
+                        ("saver", ctypes.c_ubyte), ("life", ctypes.c_ulong), ("full", ctypes.c_ulong)]
+        ps = PS()
+        ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(ps))
+        return ps.ac, ps.pct
+
+    def record(self, st):
+        now = time.time()
+        if now - self.last < self.every or not st or not st.get("ok"):
+            return
+        self.last = now
+        try:
+            if os.path.exists(self.path) and os.path.getsize(self.path) > self.max_bytes:
+                os.replace(self.path, self.path + ".1")
+            new = not os.path.exists(self.path)
+            ac, pct = self._ac()
+            cpu_mhz = round(self.clk.cpu or 0) if self.clk else 0
+            gpu_mhz = round(self.clk.gpu or 0) if self.clk else 0
+            with open(self.path, "a") as f:
+                if new:
+                    f.write("time,cpu_c,gpu_c,cpu_duty,gpu_duty,cpu_rpm,gpu_rpm,cpu_mhz,gpu_mhz,ac,battery_pct,mode\n")
+                f.write("%s,%s,%s,%s,%s,%s,%s,%d,%d,%d,%d,%s\n" % (
+                    time.strftime("%Y-%m-%d %H:%M:%S"), st["cpu_temp"], st["gpu_temp"], st["cpu_duty"],
+                    st["gpu_duty"], st["cpu_rpm"], st["gpu_rpm"], cpu_mhz, gpu_mhz, ac, pct, st["mode"]))
+                f.flush()
+                os.fsync(f.fileno())
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="read and log only, never write")
@@ -305,6 +351,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             ctl.log.warning("zenstates: %s", e)
     t_end = time.time() + args.seconds if args.seconds else None
+    box = None if args.dry_run else BlackBox()
     try:
         while not stop["flag"] and (t_end is None or time.time() < t_end):
             try:
@@ -317,7 +364,9 @@ def main():
                     ctl.log.info("config reloaded")
             except (OSError, ValueError):
                 pass
-            ctl.tick()
+            st = ctl.tick()
+            if box:
+                box.record(st)
             time.sleep(1)
     finally:
         ctl.shutdown()
