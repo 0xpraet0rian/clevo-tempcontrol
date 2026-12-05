@@ -16,7 +16,6 @@ from ui_theme import (BASE, BORDER, CARD, CLOCK, CPU, FONT, FONT_SEMI, GPU, GRID
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RANGES = [("1 h", 3600), ("6 h", 6 * 3600), ("24 h", 24 * 3600), ("All", 0)]
-GAP_C = "#3a2f1c"
 L, R = 50, 16
 
 
@@ -61,8 +60,7 @@ class HistoryPage(ctk.CTkFrame):
         for col, text in ((CPU, "CPU temperature"), (GPU, "GPU temperature"), (CLOCK, "CPU clock")):
             ctk.CTkLabel(legend, text="●", text_color=col, font=(FONT, 12)).pack(side="left")
             label(legend, text, 12, MUTED).pack(side="left", padx=(4, 16))
-        ctk.CTkLabel(legend, text="▮", text_color="#6b4f1d", font=(FONT, 12)).pack(side="left")
-        label(legend, "no data (daemon off, sleep or power loss)", 12, MUTED).pack(side="left", padx=4)
+        label(legend, "╌╌ no data (daemon off, sleep or power loss)", 12, MUTED).pack(side="left", padx=4)
         self.info = label(legend, "", 12, MUTED)
         self.info.pack(side="right")
         self.cv = tk.Canvas(self.card, bg=CARD, highlightthickness=0)
@@ -127,12 +125,7 @@ class HistoryPage(ctk.CTkFrame):
             t = self.t0 + span * i / 5
             cv.create_text(min(max(X(t), L + 18), w - R - 22), h - 8, text=dt.datetime.fromtimestamp(t).strftime("%H:%M" if span < 86400 else "%d %b %H:%M"),
                            fill=MUTED, font=(FONT, 9))
-        gaps = 0
-        for p, q in zip(rows, rows[1:]):
-            if q[0] - p[0] > 40:
-                gaps += 1
-                for y0, y1 in ((a0, a1), (b0, b1)):
-                    cv.create_rectangle(X(p[0]), y0, max(X(q[0]), X(p[0]) + 2), y1, fill="#6b4f1d", outline="", stipple="gray50")
+        gaps = sum(1 for p, q in zip(rows, rows[1:]) if q[0] - p[0] > 40)
         step = max(1, len(rows) // max(1, (w - L - R)))
         pts = rows[::step]
         if pts[-1] is not rows[-1]:
@@ -143,6 +136,8 @@ class HistoryPage(ctk.CTkFrame):
                 if prev is not None and r[0] - prev[0] > 40 * step:
                     if len(seg) >= 4:
                         cv.create_line(*seg, fill=col, width=2)
+                    # no data in between: a straight dashed line across the gap
+                    cv.create_line(X(prev[0]), fy(prev[idx]), X(r[0]), fy(r[idx]), fill=col, width=2, dash=(5, 4))
                     seg = []
                 seg += [X(r[0]), fy(r[idx])]
                 prev = r

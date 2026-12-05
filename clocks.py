@@ -1,6 +1,6 @@
 """Live CPU / GPU clock sampling (no admin, no extra drivers).
 
-CPU: Windows performance counters (Processor Frequency x % Processor Performance).
+CPU: Windows performance counters (Processor Frequency x % Processor Utility).
 GPU: nvidia-smi, if present.
 """
 import ctypes
@@ -17,7 +17,8 @@ class _Val(ctypes.Structure):
 
 class ClockSampler:
     def __init__(self):
-        self.cpu = None          # MHz
+        self.cpu = None          # MHz, effective: requested clock x utility (like HWiNFO "effective")
+        self.cpu_req = None      # MHz, requested P-state clock as Windows reports it
         self.gpu = None
         self.stats = {"cpu": [None, None], "gpu": [None, None]}   # session min / max
         self._stop = False
@@ -29,7 +30,7 @@ class ClockSampler:
             return None, None, None
         hs = []
         for path in (r"\Processor Information(_Total)\Processor Frequency",
-                     r"\Processor Information(_Total)\% Processor Performance"):
+                     r"\Processor Information(_Total)\% Processor Utility"):
             h = ctypes.c_void_p()
             if pdh.PdhAddEnglishCounterW(q, path, 0, ctypes.byref(h)):
                 return None, None, None
@@ -62,9 +63,10 @@ class ClockSampler:
         while not self._stop:
             if q is not None:
                 pdh.PdhCollectQueryData(q)
-                f, p = self._val(hf), self._val(hp)
-                if f and p is not None:
-                    self.cpu = f * p / 100.0
+                f, u = self._val(hf), self._val(hp)
+                if f and u is not None:
+                    self.cpu_req = f
+                    self.cpu = f * min(max(u, 0.0), 100.0) / 100.0
                     self._note("cpu", self.cpu)
             if gpu_ok:
                 g = self._gpu()

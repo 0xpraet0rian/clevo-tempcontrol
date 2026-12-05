@@ -89,18 +89,25 @@ def ring(value, color, size=132, thickness=11, center=None, sub=None):
     d = ImageDraw.Draw(img)
     pad = thickness * k // 2 + 2 * k
     box = (pad, pad, s - pad, s - pad)
+    import math
+    # PIL draws a wide arc inward from the bbox, so the stroke's centre line
+    # sits half a thickness inside it: round caps must be placed there.
+    r = (s - 2 * pad) / 2 - thickness * k / 2
+    cx = cy = s / 2
+    rr = thickness * k / 2
+
+    def cap(ang, fill):
+        x, y = cx + r * math.cos(math.radians(ang)), cy + r * math.sin(math.radians(ang))
+        d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=fill)
+
     d.arc(box, 135, 405, fill=GRID, width=thickness * k)
+    cap(135, GRID)
+    cap(405, GRID)
     v = max(0.0, min(1.0, value))
     if v > 0.005:
         d.arc(box, 135, 135 + 270 * v, fill=color, width=thickness * k)
-        # round caps
-        import math
-        r = (s - 2 * pad) / 2
-        cx = cy = s / 2
-        for ang in (135, 135 + 270 * v):
-            x, y = cx + r * math.cos(math.radians(ang)), cy + r * math.sin(math.radians(ang))
-            rr = thickness * k / 2
-            d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=color)
+        cap(135, color)
+        cap(135 + 270 * v, color)
     img = img.resize((size, size), Image.LANCZOS)
     if center:
         d = ImageDraw.Draw(img)

@@ -25,11 +25,11 @@ A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenk
 - **Live stats:** temperature, fan duty and RPM for CPU and GPU.
 - **CPU profiles** (Silent / Balanced / Performance) on the CPU page and the Dashboard, one click, persistent.
 - **Keyboard backlight** window: colour, brightness and software effects (colour by CPU temperature, breathing, overheating alert, colour by fan profile).
-- **History** window: temperatures and CPU clock from the daemon's black-box log, with gaps marked (sudden power-offs).
+- **History** window: temperatures and CPU clock from the daemon's black-box log, with gaps shown as dashed lines (sudden power-offs). The CPU clock shown is the *effective* clock (requested clock × utility), not the P-state Windows reports.
 - **Health checks:** warns when a fan is commanded but reads ~0 RPM, when the CPU is hot while mostly idle (dust / paste), or when it keeps overheating at full fan speed.
 - **Clocks** on the CPU and GPU cards: current / session min / session max.
 - **Two tray icons** (CPU and GPU), each showing temperature (large) and fan duty (small, blue), with RPM in the tooltip.
-- **Background daemon + GUI:** the daemon controls the fans from logon onward; the GUI edits settings live and never stops the daemon. Closing the window just hides it to the tray.
+- **Background daemon + GUI:** the daemon controls the fans from logon onward; the GUI edits settings live and never stops the daemon. Closing the window just hides it to the tray. A watchdog in the daemon puts the fans back on firmware auto and restarts it if its control loop ever stalls for 30 s; the tray icons live in their own small process.
 - **CPU page** (Zen 2): ZenStates-style controls built into the GUI: max boost (single / all cores), idle frequency, manual all-core overclock, Core Performance Boost, C6 states, performance bias, Precision Boost scalar, Apply / Save / Defaults. See [CPU controls](#cpu-controls).
 - Optional "Min 30 % on AC" floor and optional CPU boost gating (see [Configuration](#configuration)).
 

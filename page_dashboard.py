@@ -72,7 +72,14 @@ class DashboardPage(ctk.CTkFrame):
     def __init__(self, parent, app):
         super().__init__(parent, fg_color="transparent")
         self.app = app
-        self.hist = deque(maxlen=900)           # (t_index, cpu, gpu), one per tick
+        self.hist = deque(maxlen=900)           # (cpu, gpu), one per tick
+        try:                                    # start with the last minutes from the black box (5 s per row)
+            import time as _t
+            from page_history import load_rows
+            for r in load_rows(_t.time() - 900)[-180:]:
+                self.hist.extend([(r[1], r[2])] * 5)
+        except Exception:  # noqa: BLE001
+            pass
 
         head = ctk.CTkFrame(self, fg_color="transparent")
         head.pack(fill="x", pady=(0, 12))
