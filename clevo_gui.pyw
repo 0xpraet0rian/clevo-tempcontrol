@@ -1,12 +1,13 @@
 import copy
 import ctypes
+import json
 import os
+import subprocess
 import sys
 import time
 import tkinter as tk
 
 import customtkinter as ctk
-import pystray
 from PIL import Image, ImageDraw
 
 from clevo_thermald import (DEFAULT_CURVE, Controller, daemon_running, load_config,
@@ -24,6 +25,8 @@ ctk.set_default_color_theme("blue")
 
 T_MIN, T_MAX = 30, 100
 SHOW_EVENT = "ClevoFanControlShow"
+TRAY_STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tray_state.json")
+TRAY_CMD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tray_cmd.json")
 GUI_MUTEX = "ClevoFanControlWinPort"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -192,31 +195,7 @@ class CurveEditor(tk.Canvas):
 
 
 
-FONT_PATHS = [r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\segoeuib.ttf"]
-CPU_COL, GPU_COL, DUTY_COL = (90, 225, 110, 255), (255, 85, 75, 255), (76, 194, 255, 255)
-OUTLINE = (24, 24, 28, 255)
-
-
-def _font(size):
-    from PIL import ImageFont
-    for p in FONT_PATHS:
-        try:
-            return ImageFont.truetype(p, size)
-        except OSError:
-            continue
-    return ImageFont.load_default()
-
-
-def stat_icon(temp, duty, color):
-    temp, duty = str(temp), str(duty)
-    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.text((15, 13), temp, font=_font(26 if len(temp) <= 2 else 19), fill=color, anchor="mm")
-    d.text((32, 32), f"{duty}%", font=_font(11), fill=DUTY_COL, anchor="rb",
-           stroke_width=2, stroke_fill=OUTLINE)
-    return img
-
-
+CPU_COL, GPU_COL = (90, 225, 110, 255), (255, 85, 75, 255)
 
 
 NAV = [("dashboard", "Dashboard", "home"), ("fans", "Fans", "tune"), ("cpu", "CPU", "cpu"),
@@ -292,7 +271,7 @@ class App(ctk.CTk):
         self.geometry("1120x740")
 
         self.clocks = ClockSampler()
-        self.tray_last, self.trays = {}, {}
+        self.tray_data, self.tray_written = {}, None
 
         # ---- sidebar
         side = ctk.CTkFrame(self, fg_color=SIDE, corner_radius=0, width=208, border_width=0)
@@ -348,11 +327,8 @@ class App(ctk.CTk):
         self.current = None
         self.go("dashboard")
 
-        for key, img in (("gpu", stat_icon("--", "--", GPU_COL)), ("cpu", stat_icon("--", "--", CPU_COL))):
-            icon = pystray.Icon(f"clevo-{key}", img, "Clevo Fan Control", self.tray_menu())
-            icon.run_detached()
-            self.trays[key] = icon
-            time.sleep(0.4)      # Windows places the newer icon to the left: GPU first -> "CPU GPU"
+        self.tray_proc = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "clevo_tray.py"),
+                                           str(os.getpid())], creationflags=0x08000000)
 
         self.show_evt = ctypes.windll.kernel32.CreateEventW(None, False, False, SHOW_EVENT)
         if minimized:
@@ -375,32 +351,19 @@ class App(ctk.CTk):
         self.withdraw()
         self.attributes("-alpha", 1.0)
 
-    def tray_menu(self):
-        def checked(m):
-            def f(item):
-                return self.cfg["mode"] == m
-            return f
-
-        def act(m):
-            def f(icon, item):
-                self.after(0, lambda: self.apply_mode(m))
-            return f
-
-        def show(icon, item):
-            self.after(0, self.show)
-
-        def quit_(icon, item):
-            self.after(0, self.real_quit)
-
-        sub = pystray.Menu(*[pystray.MenuItem(label, act(m), checked=checked(m), radio=True)
-                             for m, label in PROFILES])
-        return pystray.Menu(pystray.MenuItem("Open Clevo Fan Control", show, default=True),
-                            pystray.MenuItem("Profile", sub),
-                            pystray.MenuItem("Quit GUI (fan daemon keeps running)", quit_))
-
     def poll_show(self):
         if ctypes.windll.kernel32.WaitForSingleObject(self.show_evt, 0) == 0:
             self.show()
+        try:
+            with open(TRAY_CMD, encoding="utf-8") as f:
+                cmd = json.load(f)
+            os.remove(TRAY_CMD)
+            if cmd.get("quit"):
+                return self.real_quit()
+            if cmd.get("mode"):
+                self.apply_mode(cmd["mode"])
+        except (OSError, ValueError):
+            pass
         self.after(500, self.poll_show)
 
     def show(self):
@@ -415,8 +378,7 @@ class App(ctk.CTk):
     def real_quit(self):
         if not daemon_running():
             self.ctl.shutdown()
-        for icon in self.trays.values():
-            icon.stop()
+        self.tray_proc.terminate()
         self.destroy()
 
     def save(self):
@@ -431,8 +393,7 @@ class App(ctk.CTk):
         self.cfg["mode"] = mode
         self.dash.set_mode(mode)
         self.save()
-        for icon in self.trays.values():
-            icon.update_menu()
+        self.write_tray()
 
     def on_profile(self, label):
         self.apply_mode({l: m for m, l in PROFILES}[label])
@@ -454,11 +415,17 @@ class App(ctk.CTk):
         self.save()
 
     def update_tray(self, key, temp, duty, color, title):
-        if self.tray_last.get(key) != (temp, duty, title):
-            self.tray_last[key] = (temp, duty, title)
-            icon = self.trays[key]
-            icon.icon = stat_icon(temp, duty, color)
-            icon.title = title
+        self.tray_data[key] = {"temp": temp, "duty": duty, "title": title}
+
+    def write_tray(self):
+        data = dict(self.tray_data, mode=self.cfg["mode"])
+        if data == self.tray_written:
+            return
+        self.tray_written = data
+        tmp = TRAY_STATE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        os.replace(tmp, TRAY_STATE)
 
     def tick(self):
         try:
@@ -478,6 +445,7 @@ class App(ctk.CTk):
                                  f"CPU {s['cpu_temp']}°C · fan {c}% · {s['cpu_rpm']:,} RPM ({prof})")
                 self.update_tray("gpu", s["gpu_temp"], g, GPU_COL,
                                  f"GPU {s['gpu_temp']}°C · fan {g}% · {s['gpu_rpm']:,} RPM ({prof})")
+                self.write_tray()
                 for name, t in (("CPU", s["cpu_temp"]), ("GPU", s["gpu_temp"])):
                     ed = self.editors[name]
                     ed.temp = t

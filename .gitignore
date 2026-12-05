@@ -16,3 +16,6 @@ blackbox*.csv
 stress-log.csv
 gui-crash.log
 health.json
+tray_state.json
+tray_cmd.json
+*.tmp
