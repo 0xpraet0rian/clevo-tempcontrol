@@ -324,6 +324,33 @@ class BlackBox:
             pass
 
 
+def start_watchdog(ctl, beat, limit=30):
+    """If the control loop stops advancing, put the fans on firmware auto and relaunch."""
+    import subprocess
+    import sys
+    import threading
+
+    def run():
+        while True:
+            time.sleep(5)
+            if time.time() - beat["t"] < limit:
+                continue
+            ctl.log.error("watchdog: control loop stalled for %ds, fans -> auto, restarting", limit)
+            threading.Timer(10, lambda: os._exit(1)).start()      # never hang in here
+            try:
+                ctl.hw.set_auto()
+            except Exception:  # noqa: BLE001
+                pass
+            exe = sys.executable
+            script = os.path.join(HERE, "clevo_thermald.py")
+            code = ("import time,subprocess;time.sleep(3);"
+                    "subprocess.Popen([%r,%r],cwd=%r,creationflags=0x08000008)" % (exe, script, HERE))
+            subprocess.Popen([exe, "-c", code], creationflags=0x08000008)
+            os._exit(1)
+
+    threading.Thread(target=run, daemon=True, name="watchdog").start()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="read and log only, never write")
@@ -359,6 +386,9 @@ def main():
         except Exception as e:  # noqa: BLE001
             ctl.log.warning("zenstates: %s", e)
     t_end = time.time() + args.seconds if args.seconds else None
+    beat = {"t": time.time()}
+    if not args.dry_run:
+        start_watchdog(ctl, beat)
     box = None if args.dry_run else BlackBox()
     kbfx = hl = None
     if not args.dry_run:
@@ -379,6 +409,7 @@ def main():
             except (OSError, ValueError):
                 pass
             st = ctl.tick()
+            beat["t"] = time.time()
             if box:
                 box.record(st)
             if kbfx:
