@@ -4,11 +4,13 @@
 
 <p align="center">Quiet, curve-based fan control for Clevo / Tongfang laptops on Windows, with a modern GUI and live temperature + fan icons in the system tray.</p>
 
-![Main window](docs/screenshot.png)
+![Dashboard](docs/ui-dashboard.png)
 
-![CPU / Ryzen window](docs/cpu-panel.png)
-
-![Keyboard backlight](docs/keyboard-panel.png) ![History](docs/history.png)
+| Fans | CPU |
+|---|---|
+| ![Fans](docs/ui-fans.png) | ![CPU](docs/ui-cpu.png) |
+| **Keyboard** | **History** |
+| ![Keyboard](docs/ui-keyboard.png) | ![History](docs/ui-history.png) |
 
 A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenkodmitry/clevo-thermald) (Linux). It talks to the embedded controller through the `InsydeDCHU.dll` from **Clevo Control Center 3.0** (a copy is included in `vendor/`), which in turn uses the AcpiBridge driver that Clevo's driver package installs, so no extra kernel driver of our own is needed.
 
@@ -16,18 +18,19 @@ A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenk
 
 ## Features
 
+- **One window, five pages:** Dashboard (live CPU/GPU cards, fan and CPU profiles, last 15 minutes), Fans (curve editor, safety temperatures), CPU, Keyboard, History.
 - **Custom fan curves** for CPU and GPU. Drag points on both axes, double-click to add, right-click to remove, mouse wheel for ±1 %.
 - **Profiles:** Manual (your curves), Clevo Default (hands control back to the EC), 50 % Speed, Maximum.
 - **Safety temperatures** per chip: fans go to 100 % above them, regardless of profile.
 - **Live stats:** temperature, fan duty and RPM for CPU and GPU.
-- **CPU profiles** (Silent / Balanced / Performance) in the CPU / Ryzen window, one click, persistent.
+- **CPU profiles** (Silent / Balanced / Performance) on the CPU page and the Dashboard, one click, persistent.
 - **Keyboard backlight** window: colour, brightness and software effects (colour by CPU temperature, breathing, overheating alert, colour by fan profile).
 - **History** window: temperatures and CPU clock from the daemon's black-box log, with gaps marked (sudden power-offs).
 - **Health checks:** warns when a fan is commanded but reads ~0 RPM, when the CPU is hot while mostly idle (dust / paste), or when it keeps overheating at full fan speed.
 - **Clocks** on the CPU and GPU cards: current / session min / session max.
 - **Two tray icons** (CPU and GPU), each showing temperature (large) and fan duty (small, blue), with RPM in the tooltip.
 - **Background daemon + GUI:** the daemon controls the fans from logon onward; the GUI edits settings live and never stops the daemon. Closing the window just hides it to the tray.
-- **CPU / Ryzen window** (Zen 2): ZenStates-style controls built into the GUI: max boost (single / all cores), idle frequency, manual all-core overclock, Core Performance Boost, C6 states, performance bias, Precision Boost scalar, Apply / Save / Defaults. See [CPU / Ryzen controls](#cpu--ryzen-controls).
+- **CPU page** (Zen 2): ZenStates-style controls built into the GUI: max boost (single / all cores), idle frequency, manual all-core overclock, Core Performance Boost, C6 states, performance bias, Precision Boost scalar, Apply / Save / Defaults. See [CPU controls](#cpu-controls).
 - Optional "Min 30 % on AC" floor and optional CPU boost gating (see [Configuration](#configuration)).
 
 ![Tray icons](docs/tray-icons.png)
@@ -38,7 +41,7 @@ A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenk
 
 - Windows 11 x64
 - The Clevo **AcpiBridge** driver (installed by Clevo's driver package / Control Center 3.0; it is what `InsydeDCHU.dll` talks to). Check with `python probe.py`.
-- *Optional, for the CPU / Ryzen window:* the [ZenStates](https://github.com/irusanov/ZenStates) service (`ZenStatesSrv`, v0.8.0-beta3) installed and running, on a Ryzen CPU
+- *Optional, for the CPU page:* the [ZenStates](https://github.com/irusanov/ZenStates) service (`ZenStatesSrv`, v0.8.0-beta3) installed and running, on a Ryzen CPU
 - Python 3.9+ (64-bit) with `pythonw.exe` on `PATH`
 - `pip install customtkinter pystray pillow`
 
@@ -46,9 +49,9 @@ The DLL is looked up in this order: the `CC30_DCHU_PATH` environment variable, `
 
 > **About `vendor/InsydeDCHU.dll`:** this is a proprietary binary taken from the Clevo Control Center 3.0 package (version 1.0.0.1, SHA-256 prefix `32177B085549`). It is **not** covered by this project's license and remains the property of its rights holder. It is included only so the program keeps working if Control Center is uninstalled. If you are the rights holder and want it removed, please open an issue.
 
-## CPU / Ryzen controls
+## CPU controls
 
-The **CPU / Ryzen** button opens a window with the controls of [ZenStates](https://github.com/irusanov/ZenStates). This program does **not** touch the CPU itself: it talks to the ZenStates *service* (`ZenStatesSrv`, which owns the WinRing0 driver and does the MSR/SMU writes) through the same shared-memory protocol as the original ZenStates GUI (`zenstates_client.py`). So you need the ZenStates service installed and running (source in `third_party/ZenStates/`; the WinRing0 driver is not included).
+The **CPU** page has the controls of [ZenStates](https://github.com/irusanov/ZenStates). This program does **not** touch the CPU itself: it talks to the ZenStates *service* (`ZenStatesSrv`, which owns the WinRing0 driver and does the MSR/SMU writes) through the same shared-memory protocol as the original ZenStates GUI (`zenstates_client.py`). So you need the ZenStates service installed and running (source in `third_party/ZenStates/`; the WinRing0 driver is not included).
 
 - Boost / idle frequency are set as FID + DID (`MHz = 200 × FID / DID`) and validated before sending.
 - Manual overclock is off by default, with a voltage cap of 1.40 V in this UI.
@@ -100,7 +103,7 @@ Battery charge limits, Clevo performance profiles, GPU mode switching and the "G
 ## Included third-party material
 
 - `vendor/InsydeDCHU.dll`: proprietary binary, see the note under [Requirements](#requirements).
-- `third_party/ZenStates/`: unmodified source of [ZenStates](https://github.com/irusanov/ZenStates) v0.8.0-beta3 (a Ryzen P-state / overclocking tool by Jon Sandström and irusanov), licensed **GPL-3.0**. The CPU / Ryzen window talks to its service; the original program is otherwise separate. See its [SOURCE.md](third_party/ZenStates/SOURCE.md). The WinRing0 kernel driver it needs is not included.
+- `third_party/ZenStates/`: unmodified source of [ZenStates](https://github.com/irusanov/ZenStates) v0.8.0-beta3 (a Ryzen P-state / overclocking tool by Jon Sandström and irusanov), licensed **GPL-3.0**. The CPU page talks to its service; the original program is otherwise separate. See its [SOURCE.md](third_party/ZenStates/SOURCE.md). The WinRing0 kernel driver it needs is not included.
 
 ## License
 
