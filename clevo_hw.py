@@ -34,9 +34,11 @@ class Dchu:
         self.lib.SetDCHU_Data.restype = ctypes.c_int
 
     def get_buffer(self, command, size=0x100):
-        buf = ctypes.create_string_buffer(size)
+        # The vendor DLL writes one byte past the 0x100 bytes it reports (a NUL terminator), which
+        # corrupted the Python heap and crashed the process at random. Over-allocate; return `size` bytes.
+        buf = ctypes.create_string_buffer(size + 0x1000)
         rc = self.lib.GetDCHU_Data_Buffer(command, buf)
-        return rc, bytes(buf.raw)
+        return rc, bytes(buf.raw[:size])
 
     def _set(self, command, dword):
         payload = int(dword & 0xFFFFFFFF).to_bytes(4, "little")
