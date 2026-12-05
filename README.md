@@ -8,6 +8,8 @@
 
 ![CPU / Ryzen window](docs/cpu-panel.png)
 
+![Keyboard backlight](docs/keyboard-panel.png) ![History](docs/history.png)
+
 A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenkodmitry/clevo-thermald) (Linux). It talks to the embedded controller through the `InsydeDCHU.dll` from **Clevo Control Center 3.0** (a copy is included in `vendor/`), which in turn uses the AcpiBridge driver that Clevo's driver package installs, so no extra kernel driver of our own is needed.
 
 > **Unofficial.** Not affiliated with or endorsed by Clevo, Tongfang or Insyde. **Tested only on the NH5xAxx series** (Clevo NH57ADY, Windows 11). Other models are untested and may behave differently. See [Safety](#safety).
@@ -18,6 +20,10 @@ A Windows port of the ideas behind [clevo-thermald](https://github.com/samoylenk
 - **Profiles:** Manual (your curves), Clevo Default (hands control back to the EC), 50 % Speed, Maximum.
 - **Safety temperatures** per chip: fans go to 100 % above them, regardless of profile.
 - **Live stats:** temperature, fan duty and RPM for CPU and GPU.
+- **CPU profiles** (Silent / Balanced / Performance) in the CPU / Ryzen window, one click, persistent.
+- **Keyboard backlight** window: colour, brightness and software effects (colour by CPU temperature, breathing, overheating alert, colour by fan profile).
+- **History** window: temperatures and CPU clock from the daemon's black-box log, with gaps marked (sudden power-offs).
+- **Health checks:** warns when a fan is commanded but reads ~0 RPM, when the CPU is hot while mostly idle (dust / paste), or when it keeps overheating at full fan speed.
 - **Clocks** on the CPU and GPU cards: current / session min / session max.
 - **Two tray icons** (CPU and GPU), each showing temperature (large) and fan duty (small, blue), with RPM in the tooltip.
 - **Background daemon + GUI:** the daemon controls the fans from logon onward; the GUI edits settings live and never stops the daemon. Closing the window just hides it to the tray.
@@ -83,9 +89,13 @@ This software changes how your laptop cools itself. **Use at your own risk.**
 
 Settings live in `config.json` next to the scripts (created on first change; ignored by git) and are reloaded by the daemon within a second. Useful keys: `mode`, `cpu_curve` / `gpu_curve` (`[[temp_C, duty_percent], ...]`), `cpu_emerg_temp` / `gpu_emerg_temp`, `min30_on_ac`, `min_duty_floor`, and `boost_gating` (off by default; when on, toggles the *Processor performance boost mode* of the active power plan based on CPU load).
 
+## Keyboard backlight
+
+The backlight is driven through the same `InsydeDCHU.dll` (`SetDCHU_Data(0x67, ...)`, whole keyboard one colour, brightness 0-10), with the command encodings from [clevo-xsm-wmi](https://github.com/cnlohr/clevo_xsm_wmi) and [TUXEDO](https://github.com/tuxedocomputers/tuxedo-keyboard). Tested only on an NH57ADY, whose keyboard takes colours and brightness but ignores the firmware effect commands; so the effects here are done in software (one command burst per second at most).
+
 ## Not included
 
-Keyboard backlight / RGB, charge limits, GPU mode switching and the "GPU battery monitor" of other tools.
+Battery charge limits, Clevo performance profiles, GPU mode switching and the "GPU battery monitor" of other tools.
 
 ## Included third-party material
 

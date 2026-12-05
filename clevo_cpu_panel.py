@@ -74,6 +74,15 @@ class CpuPanel(ctk.CTkToplevel):
         self.sub = ctk.CTkLabel(self, text="", font=(FONT, 11), text_color=MUTED, anchor="w", wraplength=560, justify="left")
         self.sub.pack(fill="x", padx=18, pady=(0, 6))
 
+        pf = ctk.CTkFrame(self, fg_color=CARD, corner_radius=14)
+        pf.pack(fill="x", padx=14, pady=5)
+        ctk.CTkLabel(pf, text="CPU profile", font=(FONT, 13, "bold")).pack(side="left", padx=(16, 12), pady=12)
+        self.prof_seg = ctk.CTkSegmentedButton(pf, values=[l for _, l, _, _ in zs.CPU_PROFILES],
+                                               command=self.on_profile, font=(FONT, 12), height=30)
+        self.prof_seg.pack(side="left", fill="x", expand=True, padx=(0, 16), pady=12)
+        self.prof_hint = ctk.CTkLabel(self, text="", font=(FONT, 11), text_color=MUTED, anchor="w", wraplength=560, justify="left")
+        self.prof_hint.pack(fill="x", padx=20)
+
         freq = ctk.CTkFrame(self, fg_color=CARD, corner_radius=14)
         freq.pack(fill="x", padx=14, pady=5)
         ctk.CTkLabel(freq, text="Frequency (Zen 2)", font=(FONT, 13, "bold")).grid(row=0, column=0, columnspan=5, sticky="w", padx=16, pady=(10, 4))
@@ -179,6 +188,7 @@ class CpuPanel(ctk.CTkToplevel):
             self.sub.configure(text="Changes are executed by the ZenStates service (kernel driver). "
                                     "Apply = now, Save = keep across reboots (with 'apply at start').")
         self.msg.configure(text="")
+        self._sync_profile()
 
     def _scalar_changed(self, v):
         self.sc_lbl.configure(text="Precision Boost scalar: %dx" % round(v))
@@ -233,6 +243,26 @@ class CpuPanel(ctk.CTkToplevel):
                 "\n\nUnstable values can freeze or crash Windows. Continue?", parent=self):
             return
         self._run(lambda: self.zc.apply(**kw), "Applied")
+
+    def on_profile(self, label):
+        key = next(k for k, l, _, _ in zs.CPU_PROFILES if l == label)
+        _, _, single, allc = next(p for p in zs.CPU_PROFILES if p[0] == key)
+        if not messagebox.askokcancel(
+                "CPU profile", "Apply '%s' (single core %d MHz, all cores %d MHz) now and keep it across reboots?"
+                % (label, single, allc), parent=self):
+            self._sync_profile()
+            return
+        self._run(lambda: zs.apply_profile(self.zc, key), "Profile '%s' applied and saved" % label, reload=True)
+
+    def _sync_profile(self):
+        key = zs.current_profile(self.zc.snapshot()) if self.zc else None
+        if key:
+            self.prof_seg.set(next(l for k, l, _, _ in zs.CPU_PROFILES if k == key))
+            self.prof_hint.configure(text="Silent 3.0 GHz all-core is the coolest, Performance 3.8 GHz the fastest "
+                                          "(in our tests about 20% faster and ~10 °C hotter under full load).")
+        else:
+            self.prof_seg.set("")
+            self.prof_hint.configure(text="Custom values are set below (no profile matches).")
 
     def on_save(self):
         self._run(self.zc.save, "Saved (use 'apply at start' to restore at boot)")

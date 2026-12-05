@@ -2,6 +2,7 @@ import copy
 import ctypes
 import os
 import sys
+import time
 import tkinter as tk
 
 import customtkinter as ctk
@@ -325,7 +326,13 @@ class App(ctk.CTk):
         ctk.CTkButton(bar, text="Hide to tray", width=120, command=self.hide).pack(side="right")
         ctk.CTkButton(bar, text="CPU / Ryzen", width=110, fg_color="#33363f", hover_color="#454955",
                       command=self.open_cpu).pack(side="right", padx=(0, 8))
+        ctk.CTkButton(bar, text="Keyboard", width=100, fg_color="#33363f", hover_color="#454955",
+                      command=self.open_kb).pack(side="right", padx=(0, 8))
+        ctk.CTkButton(bar, text="History", width=90, fg_color="#33363f", hover_color="#454955",
+                      command=self.open_hist).pack(side="right", padx=(0, 8))
         self.cpu_win = None
+        self.kb_win = None
+        self.hist_win = None
 
         self.clocks = ClockSampler()
         self.tray_last = {}
@@ -334,6 +341,7 @@ class App(ctk.CTk):
             icon = pystray.Icon(f"clevo-{key}", img, "Clevo Fan Control", self.tray_menu())
             icon.run_detached()
             self.trays[key] = icon
+            time.sleep(0.4)      # Windows places the newer icon to the left: GPU first -> "CPU GPU"
 
         self.show_evt = ctypes.windll.kernel32.CreateEventW(None, False, False, SHOW_EVENT)
         if minimized:
@@ -341,6 +349,24 @@ class App(ctk.CTk):
             self.after(700, self._start_hidden)
         self.tick()
         self.poll_show()
+
+    def open_hist(self):
+        if self.hist_win is not None and self.hist_win.winfo_exists():
+            self.hist_win.deiconify()
+            self.hist_win.lift()
+            return
+        from clevo_history import HistoryWindow
+        self.hist_win = HistoryWindow(self)
+        self.hist_win.after(300, self.hist_win.lift)
+
+    def open_kb(self):
+        if self.kb_win is not None and self.kb_win.winfo_exists():
+            self.kb_win.deiconify()
+            self.kb_win.lift()
+            return
+        from clevo_kb_panel import KbPanel
+        self.kb_win = KbPanel(self)
+        self.kb_win.after(300, self.kb_win.lift)
 
     def open_cpu(self):
         if self.cpu_win is not None and self.cpu_win.winfo_exists():
@@ -444,8 +470,12 @@ class App(ctk.CTk):
         try:
             observe = daemon_running()
             s = self.ctl.tick(observe=observe)
-            self.status.configure(text="Fan daemon running — GUI edits settings live." if observe
-                                  else "Daemon not running — GUI is controlling the fans.")
+            import health
+            warns = health.read() if observe else []
+            base = ("Fan daemon running — GUI edits settings live." if observe
+                    else "Daemon not running — GUI is controlling the fans.")
+            self.status.configure(text=("⚠ " + " · ".join(warns)) if warns else base,
+                                  text_color=WARN if warns else MUTED)
             for card, key in ((self.cpu_card, "cpu"), (self.gpu_card, "gpu")):
                 lo, hi = self.clocks.stats[key]
                 card.set_clock(getattr(self.clocks, key), lo, hi)

@@ -215,3 +215,41 @@ def apply_saved_at_start(log, wait_s=180):
         log.warning("zenstates: apply failed: %s", e)
     finally:
         zc.close()
+
+
+# CPU profiles: (key, label, single-core MHz limit, all-core MHz limit).
+# From measurements on a 3900X in an NH57ADY: the all-core limit drives both
+# heat and speed, 3800 single-core stays.
+CPU_PROFILES = [("silent", "Silent", 3800, 3000),
+                ("balanced", "Balanced", 3800, 3400),
+                ("performance", "Performance", 3800, 3800)]
+
+
+def mhz_to_fid_did(mhz):
+    return int(round(mhz / 25.0)), 8          # DID 8 => 25 MHz per FID step
+
+
+def current_profile(snap):
+    single, allc = round(freq_mhz(snap["boost"][0])), round(freq_mhz(snap["boost"][1]))
+    for key, _, s, a in CPU_PROFILES:
+        if abs(single - s) <= 12 and abs(allc - a) <= 12:
+            return key
+    return None
+
+
+def apply_profile(zc, key, persist=True):
+    prof = next((p for p in CPU_PROFILES if p[0] == key), None)
+    if prof is None:
+        raise ZenError("unknown profile")
+    _, _, single, allc = prof
+    b = zc.snapshot()
+    if b["oc"]:
+        raise ZenError("manual overclock is on: profiles only work in the automatic mode")
+    fs, ds = mhz_to_fid_did(single)
+    fa, da = mhz_to_fid_did(allc)
+    zc.apply(c6core=b["c6core"], c6pkg=b["c6pkg"], cpb=b["cpb"], oc=False,
+             apply_start=True if persist else b["apply_start"], scalar=b["scalar"],
+             perf_bias=b["perf_bias"], p2=b["p"][2],
+             boost0=make_boost(b["boost"][0], fs, ds), boost1=make_boost(b["boost"][1], fa, da))
+    if persist:
+        zc.save()

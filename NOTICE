@@ -52,3 +52,11 @@ licensed under the GNU General Public License v3.0 (see
 third_party/ZenStates/LICENSE). It is a separate program and is not covered by
 the PolyForm Noncommercial License. third_party/ZenStates/ZenStatesSrv/OpenLibSys.cs
 carries its own modified-BSD header from OpenLibSys.org.
+
+Keyboard backlight
+------------------
+The WMI command number (0x67) and the command encodings for keyboard colour,
+brightness and on/off in clevo_hw.py are interface facts taken from the
+clevo-xsm-wmi kernel module (https://github.com/cnlohr/clevo_xsm_wmi, derived
+from TUXEDO's https://github.com/tuxedocomputers/tuxedo-keyboard, GPL-2.0).
+No source code from those projects is included; they are credited here.

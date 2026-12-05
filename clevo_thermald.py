@@ -28,6 +28,7 @@ DEFAULTS = {
     "gpu_fast_temp": 83, "gpu_fast_duty": 185,
     "min_duty_floor": 20,
     "min30_on_ac": False,
+    "keyboard": {"enabled": False, "color": [255, 255, 255], "level": 10, "effect": "static"},
     "always_on_top": False,
     "duty_delta": 8, "slew_up": 20, "slew_down": 7,
     "smooth_samples": 10, "refresh_secs": 15, "bad_read_limit": 3,
@@ -345,6 +346,13 @@ def main():
     ctl.log.info("started (dry_run=%s)", args.dry_run)
     if not args.dry_run:
         import threading
+        kbc = ctl.cfg.get("keyboard") or {}
+        if kbc.get("enabled"):
+            try:
+                ctl.hw.kb_set(*kbc["color"], kbc["level"])
+                ctl.log.info("keyboard backlight restored")
+            except Exception as e:  # noqa: BLE001
+                ctl.log.warning("keyboard: %s", e)
         try:
             import zenstates_client
             threading.Thread(target=zenstates_client.apply_saved_at_start, args=(ctl.log,), daemon=True).start()
@@ -352,6 +360,12 @@ def main():
             ctl.log.warning("zenstates: %s", e)
     t_end = time.time() + args.seconds if args.seconds else None
     box = None if args.dry_run else BlackBox()
+    kbfx = hl = None
+    if not args.dry_run:
+        from health import Health
+        hl = Health()
+        from kb_effects import KbEffects
+        kbfx = KbEffects(ctl.hw, ctl.log)
     try:
         while not stop["flag"] and (t_end is None or time.time() < t_end):
             try:
@@ -367,6 +381,13 @@ def main():
             st = ctl.tick()
             if box:
                 box.record(st)
+            if kbfx:
+                kbfx.update(ctl.cfg, st)
+            if hl:
+                new = hl.update(st)
+                if new and new != getattr(ctl, "_last_warn", None):
+                    ctl.log.warning("health: %s", "; ".join(new))
+                ctl._last_warn = new
             time.sleep(1)
     finally:
         ctl.shutdown()
